@@ -84,7 +84,13 @@ link_distro_mariadb() {
   for f in /usr/sbin/mariadbd /usr/bin/mariadb* /usr/bin/mysql_install_db /usr/bin/mariadb-install-db; do
     [ -x "$f" ] && ln -sf "$f" "$dir/bin/$(basename "$f")"
   done
-  ln -sfn /usr/share/mysql "$dir/share"
+  # install-db expects $basedir/share/mariadb/*.sql; Debian/Ubuntu keep them in /usr/share/mysql or /usr/share/mariadb.
+  local sharesrc=/usr/share/mysql
+  [ -f "$sharesrc/fill_help_tables.sql" ] || sharesrc=/usr/share/mariadb
+  rm -rf "$dir/share"
+  mkdir -p "$dir/share"
+  ln -sfn "$sharesrc" "$dir/share/mariadb"
+  ln -sfn "$sharesrc" "$dir/share/mysql"
   link_clients "$dir"
   "$dir/bin/mariadbd" --version
 }
