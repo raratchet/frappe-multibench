@@ -75,7 +75,26 @@ fetch_mariadb() {
   "$dir/bin/mariadbd" --version
 }
 
-for ver in "${MARIADB_VERSIONS[@]}"; do fetch_mariadb "$ver"; done
+# No generic aarch64 tarballs exist: expose the distro MariaDB (installed by
+# stage 00) as the 11.8 runtime and skip the 10.6 one.
+link_distro_mariadb() {
+  local ver="$1" dir="$FRAPPE_ROOT/runtimes/mariadb/$1" f
+  [ -x /usr/sbin/mariadbd ] || die "distro mariadb-server missing; re-run stage 00 as root"
+  mkdir -p "$dir/bin"
+  for f in /usr/sbin/mariadbd /usr/bin/mariadb* /usr/bin/mysql_install_db; do
+    [ -x "$f" ] && ln -sf "$f" "$dir/bin/$(basename "$f")"
+  done
+  ln -sfn /usr/share/mysql "$dir/share"
+  link_clients "$dir"
+  "$dir/bin/mariadbd" --version
+}
+
+if [ "$(uname -m)" = x86_64 ]; then
+  for ver in "${MARIADB_VERSIONS[@]}"; do fetch_mariadb "$ver"; done
+else
+  warn "$(uname -m): using distro MariaDB as 11.8.10; 10.6 presets are unavailable"
+  link_distro_mariadb 11.8.10
+fi
 
 log "MariaDB runtimes ready; per-bench instances are created by the manager"
 

@@ -30,6 +30,12 @@ else
   apt-get install -y --no-install-recommends "$_tmp/wkhtmltox.deb"
 fi
 
+if [ "$(uname -m)" != x86_64 ]; then
+  log "apt: distro mariadb-server (no aarch64 tarballs)"
+  apt-get install -y --no-install-recommends mariadb-server mariadb-client
+  systemctl disable --now mariadb.service 2>/dev/null || true
+fi
+
 log "disabling distro-wide redis-server (benches run isolated instances)"
 systemctl disable --now redis-server.service 2>/dev/null || true
 systemctl mask redis-server.service 2>/dev/null || true

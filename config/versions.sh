@@ -31,6 +31,7 @@ PYPDF2_VERSION="1.26.0"
 PYPDF2_WHEEL="pypdf2-${PYPDF2_VERSION}-py3-none-any.whl"
 PYPDF2_SHA256="0af4aa470e783d1aba1cfbf5c0d01212a75669153ab5597124f5266f1930272f"
 
-# wkhtmltopdf: newest official amd64 build is the jammy one; deps exist on 26.04.
+# wkhtmltopdf: newest official amd64/arm64 build is the jammy one; deps exist on 26.04.
 WKHTMLTOPDF_VERSION="0.12.6.1-3"
-WKHTMLTOPDF_URL="https://github.com/wkhtmltopdf/packaging/releases/download/${WKHTMLTOPDF_VERSION}/wkhtmltox_${WKHTMLTOPDF_VERSION}.jammy_amd64.deb"
+WKHTMLTOPDF_ARCH="$(dpkg --print-architecture 2>/dev/null || echo amd64)"
+WKHTMLTOPDF_URL="https://github.com/wkhtmltopdf/packaging/releases/download/${WKHTMLTOPDF_VERSION}/wkhtmltox_${WKHTMLTOPDF_VERSION}.jammy_${WKHTMLTOPDF_ARCH}.deb"
