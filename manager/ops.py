@@ -240,9 +240,16 @@ def init_mariadb_datadir(ctx: JobContext, settings: Settings, record: BenchRecor
     if (base / "data" / "mysql").is_dir():
         ctx.log("MariaDB datadir already initialized", "ok")
         return
-    script = settings.mariadb_runtime / record.mariadb / "scripts" / "mariadb-install-db"
-    if not script.exists():
-        raise RuntimeError(f"mariadb-install-db not found: {script}")
+    runtime = settings.mariadb_runtime / record.mariadb
+    # Tarballs ship scripts/; the aarch64 distro runtime only links bin/.
+    candidates = [
+        runtime / "scripts" / "mariadb-install-db",
+        runtime / "bin" / "mariadb-install-db",
+        runtime / "bin" / "mysql_install_db",
+    ]
+    script = next((c for c in candidates if c.exists()), None)
+    if script is None:
+        raise RuntimeError(f"mariadb-install-db not found under {runtime}")
     ctx.step(f"Initializing MariaDB datadir for {record.key}")
     ctx.command(
         [

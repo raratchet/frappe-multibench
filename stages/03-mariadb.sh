@@ -81,7 +81,7 @@ link_distro_mariadb() {
   local ver="$1" dir="$FRAPPE_ROOT/runtimes/mariadb/$1" f
   [ -x /usr/sbin/mariadbd ] || die "distro mariadb-server missing; re-run stage 00 as root"
   mkdir -p "$dir/bin"
-  for f in /usr/sbin/mariadbd /usr/bin/mariadb* /usr/bin/mysql_install_db; do
+  for f in /usr/sbin/mariadbd /usr/bin/mariadb* /usr/bin/mysql_install_db /usr/bin/mariadb-install-db; do
     [ -x "$f" ] && ln -sf "$f" "$dir/bin/$(basename "$f")"
   done
   ln -sfn /usr/share/mysql "$dir/share"
