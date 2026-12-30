@@ -282,10 +282,29 @@ To upgrade a bench deliberately:
 | v15 site lists an app but doctypes are missing | Use **Clear cache**, then reinstall the app |
 | HRMS build fails on v15 (`ESM only`, `indexHtmlPath`, missing `./src/...`) | The manager applies the v15 HRMS patch automatically; inspect the job log |
 | Port already in use | Pick another port block or stop the conflicting process |
+| aarch64: `Could not open required defaults file ... my.cnf` from `mariadb-install-db` | AppArmor blocks the distro `mariadbd` from reading `~/frappe`. Run `sudo ./setup.sh --only 03-mariadb`, or see [AppArmor on aarch64](#apparmor-on-aarch64) |
 | MariaDB unit is down | Check `systemctl status frappe-mariadb-<key>` and `~/frappe/services/mariadb/<key>/logs/mariadb.err` |
 | `systemctl is-system-running` shows `degraded` | Common in WSL; check the specific Frappe/DB/Redis units instead |
 
 For more details, see [docs/MANAGER.md](docs/MANAGER.md).
+
+### AppArmor on aarch64
+
+x86_64 uses MariaDB tarballs under `~/frappe/runtimes`. aarch64 uses the distro `mariadbd`, which Ubuntu confines with an AppArmor profile that only allows the default MariaDB paths. Reads of `~/frappe/services/.../my.cnf` are denied even though file permissions are fine.
+
+Confirm with `sudo dmesg | grep -i apparmor | tail` (look for `DENIED` and `profile="mariadbd"`). Stage 03 adds the fix when run as root. To apply it by hand:
+
+```bash
+ls /etc/apparmor.d/ | grep -i mariadb   # profile file: mariadbd or usr.sbin.mariadbd
+sudo mkdir -p /etc/apparmor.d/local
+sudo tee -a /etc/apparmor.d/local/mariadbd <<EOF   # use the same name as the profile file
+$HOME/frappe/** rwklm,
+$HOME/.my.cnf r,
+EOF
+sudo apparmor_parser -r /etc/apparmor.d/mariadbd
+```
+
+Delete the partial datadir (`rm -rf ~/frappe/services/mariadb/<key>`) and retry.
 
 ## Uninstall
 
