@@ -244,27 +244,12 @@ class Settings:
 
     def python_for(self, version: str) -> Path | None:
         major = ".".join(version.split(".")[:2])
-        candidates = [
-            self.home
-            / ".local"
-            / "share"
-            / "uv"
-            / "python"
-            / f"cpython-{version}-linux-x86_64-gnu"
-            / "bin"
-            / f"python{major}",
-            self.home
-            / ".local"
-            / "share"
-            / "uv"
-            / "python"
-            / f"cpython-{version}-linux-x86_64-gnu"
-            / "bin"
-            / "python3",
-        ]
-        for candidate in candidates:
-            if candidate.exists():
-                return candidate
+        root = self.home / ".local" / "share" / "uv" / "python"
+        for install in sorted(root.glob(f"cpython-{version}-linux-*-gnu")):
+            for name in (f"python{major}", "python3"):
+                candidate = install / "bin" / name
+                if candidate.exists():
+                    return candidate
         return None
 
     def node_bin_dir(self, version: str) -> Path:
