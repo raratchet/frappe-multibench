@@ -257,6 +257,7 @@ def init_mariadb_datadir(ctx: JobContext, settings: Settings, record: BenchRecor
             f"--defaults-file={base / 'conf' / 'my.cnf'}",
             "--auth-root-authentication-method=normal",
             "--skip-test-db",
+            "--force",  # skip the hostname lookup; hosts without a resolvable hostname fail otherwise
         ],
         timeout=300,
     )
