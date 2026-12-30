@@ -101,8 +101,14 @@ link_distro_mariadb() {
 # The distro mariadbd AppArmor profile blocks reading configs/datadirs under
 # $FRAPPE_ROOT; allow them through the local override.
 allow_distro_apparmor() {
-  local local_profile=/etc/apparmor.d/local/usr.sbin.mariadbd begin="# >>> frappe-multibench >>>"
+  local profile="" name begin="# >>> frappe-multibench >>>"
   [ -d /etc/apparmor.d ] || return 0
+  # Profile file naming differs by release (mariadbd vs usr.sbin.mariadbd).
+  for name in mariadbd usr.sbin.mariadbd; do
+    [ -f "/etc/apparmor.d/$name" ] && { profile="/etc/apparmor.d/$name"; break; }
+  done
+  [ -n "$profile" ] || return 0
+  local local_profile="/etc/apparmor.d/local/$name"
   if ! is_root; then
     warn "AppArmor may block distro mariadbd under $FRAPPE_ROOT; re-run stage 03 as root to add an override"
     return 0
@@ -116,8 +122,8 @@ $SETUP_HOME/.my.cnf r,
 # <<< frappe-multibench <<<
 EOF
   fi
-  if [ -f /etc/apparmor.d/usr.sbin.mariadbd ] && command -v apparmor_parser >/dev/null; then
-    apparmor_parser -r /etc/apparmor.d/usr.sbin.mariadbd || warn "could not reload the mariadbd AppArmor profile"
+  if command -v apparmor_parser >/dev/null; then
+    apparmor_parser -r "$profile" || warn "could not reload the mariadbd AppArmor profile"
   fi
   ok "AppArmor override for mariadbd installed"
 }
