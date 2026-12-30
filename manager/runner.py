@@ -39,6 +39,14 @@ def strip_ansi(value: str) -> str:
     return ANSI_RE.sub("", value)
 
 
+def _safe_cwd() -> str:
+    # The manager's inherited cwd may have been deleted; children (e.g. uv) fail on that.
+    try:
+        return os.getcwd()
+    except OSError:
+        return os.path.expanduser("~")
+
+
 class CommandError(RuntimeError):
     def __init__(self, argv: list[str], returncode: int, tail: list[str]) -> None:
         self.argv = argv
@@ -140,7 +148,7 @@ class JobContext:
         try:
             proc = subprocess.Popen(
                 [str(a) for a in argv],
-                cwd=str(cwd) if cwd else None,
+                cwd=str(cwd) if cwd else _safe_cwd(),
                 env=env,
                 stdout=subprocess.PIPE,
                 stderr=subprocess.STDOUT,
