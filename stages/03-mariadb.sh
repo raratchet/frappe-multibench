@@ -98,11 +98,36 @@ link_distro_mariadb() {
   "$dir/bin/mariadbd" --version
 }
 
+# The distro mariadbd AppArmor profile blocks reading configs/datadirs under
+# $FRAPPE_ROOT; allow them through the local override.
+allow_distro_apparmor() {
+  local local_profile=/etc/apparmor.d/local/usr.sbin.mariadbd begin="# >>> frappe-multibench >>>"
+  [ -d /etc/apparmor.d ] || return 0
+  if ! is_root; then
+    warn "AppArmor may block distro mariadbd under $FRAPPE_ROOT; re-run stage 03 as root to add an override"
+    return 0
+  fi
+  mkdir -p /etc/apparmor.d/local
+  if ! grep -qF "$begin" "$local_profile" 2>/dev/null; then
+    cat >> "$local_profile" <<EOF
+$begin
+$FRAPPE_ROOT/** rwklm,
+$SETUP_HOME/.my.cnf r,
+# <<< frappe-multibench <<<
+EOF
+  fi
+  if [ -f /etc/apparmor.d/usr.sbin.mariadbd ] && command -v apparmor_parser >/dev/null; then
+    apparmor_parser -r /etc/apparmor.d/usr.sbin.mariadbd || warn "could not reload the mariadbd AppArmor profile"
+  fi
+  ok "AppArmor override for mariadbd installed"
+}
+
 if [ "$(uname -m)" = x86_64 ]; then
   for ver in "${MARIADB_VERSIONS[@]}"; do fetch_mariadb "$ver"; done
 else
   warn "$(uname -m): using distro MariaDB as 11.8.10; 10.6 presets are unavailable"
   link_distro_mariadb 11.8.10
+  allow_distro_apparmor
 fi
 
 log "MariaDB runtimes ready; per-bench instances are created by the manager"
