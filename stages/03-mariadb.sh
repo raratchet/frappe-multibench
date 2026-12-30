@@ -91,6 +91,9 @@ link_distro_mariadb() {
   mkdir -p "$dir/share"
   ln -sfn "$sharesrc" "$dir/share/mariadb"
   ln -sfn "$sharesrc" "$dir/share/mysql"
+  # install-db also looks for $basedir/sbin/mariadbd
+  mkdir -p "$dir/sbin"
+  ln -sf /usr/sbin/mariadbd "$dir/sbin/mariadbd"
   link_clients "$dir"
   "$dir/bin/mariadbd" --version
 }
